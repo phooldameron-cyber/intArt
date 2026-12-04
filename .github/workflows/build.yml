@@ -1,0 +1,37 @@
+name: Compilar firmware ESP32-S3 N16R8
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Compilar ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: esp32s3-n16r8-pcm5102          # OLED SSD1306 128x64 (el mas comun)
+          - name: esp32s3-n16r8-pcm5102-sh1106   # OLED SH1106 128x64
+    container:
+      image: espressif/idf:v5.5.2
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compilar
+        shell: bash
+        run: |
+          source $IDF_PATH/export.sh
+          python scripts/release.py esp32s3-n16r8-pcm5102 --name ${{ matrix.name }}
+
+      - name: Subir el .bin (descargalo en Actions > Artifacts)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}-merged-binary
+          path: build/merged-binary.bin
+          if-no-files-found: error
